@@ -1,0 +1,68 @@
+import React from 'react'
+import { useMindMapStore } from '../store/mindMapStore'
+import Timer from './Timer'
+import { useState } from 'react'
+
+const ListView = () => {
+  const nodes = useMindMapStore(state => state.nodes)
+  const tasks = useMindMapStore(state => state.tasks)
+  const [expandedTasks, setExpandedTasks] = useState({})
+
+  const sortedTasks = React.useMemo(() => {
+    return Object.entries(tasks)
+      .map(([id, task]) => {
+        const node = nodes.find(n => n.id === id)
+        return {
+          ...task,
+          id,
+          size: node ? (node.data?.width || 200) * (node.data?.height || 150) : 0
+        }
+      })
+      .sort((a, b) => b.size - a.size)
+  }, [nodes, tasks])
+
+  const toggleNotes = (taskId) => {
+    setExpandedTasks(prev => ({
+      ...prev,
+      [taskId]: !prev[taskId]
+    }))
+  }
+
+  return (
+    <div className="list-container">
+      {sortedTasks.map(task => (
+        <div key={task.id} className="list-item">
+          <input
+            value={task.name}
+            onChange={e => useMindMapStore.getState().updateTaskName(task.id, e.target.value)}
+            className="task-name"
+            onFocus={(e) => e.target.select()}
+          />
+          <Timer taskId={task.id} />
+          {task.intervals && task.intervals.length > 0 && (
+            <button 
+              onClick={() => toggleNotes(task.id)}
+              className="view-more"
+            >
+              {expandedTasks[task.id] ? 'Hide' : 'View'} Notes
+            </button>
+          )}
+          {expandedTasks[task.id] && (
+            <div className="notes-list">
+              {task.intervals.map(interval => (
+                interval.notes?.map(note => (
+                  <div key={note.id} className="note-item">
+                    <small>{new Date(note.createdAt).toLocaleString()}</small>
+                    <p>{note.content}</p>
+                  </div>
+                ))
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export default ListView
